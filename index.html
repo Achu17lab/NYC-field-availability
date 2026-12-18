@@ -92,7 +92,7 @@ body {
     background: rgba(14,14,30,.78);
     box-shadow: 0 18px 50px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.07);
   }
-  .nav button { flex-direction: column; gap: 4px; font-size: 10px; font-weight: 600; padding: 7px 2px; letter-spacing: .02em; border-radius: 16px; }
+  .nav button { flex-direction: column; gap: 4px; font-size: 9.5px; font-weight: 600; padding: 7px 0; min-width: 0; letter-spacing: .02em; border-radius: 16px; }
   .nav button .icon { width: 22px; height: 22px; }
   .nav button.active { background: rgba(200,255,74,.12); box-shadow: none; }
   .tab { padding-bottom: 118px; }
@@ -322,6 +322,7 @@ details[open] summary::before { content: "▼ "; }
   <button onclick="switchTab('squad')"><svg class="icon"><use href="#i-users"/></svg><span>Squad</span></button>
   <button onclick="switchTab('stats')"><svg class="icon"><use href="#i-chart"/></svg><span>Stats</span></button>
   <button onclick="switchTab('photos')"><svg class="icon"><use href="#i-camera"/></svg><span>Photos</span></button>
+  <button onclick="switchTab('awards')"><svg class="icon"><use href="#i-trophy"/></svg><span>Awards</span></button>
 </nav>
 
 <!-- AVAILABILITY -->
@@ -513,6 +514,27 @@ details[open] summary::before { content: "▼ "; }
   <p style="font-size:12px;color:var(--muted);text-align:center;padding:4px 0 10px">Photos are added from each game's card in Stats.</p>
 </div>
 
+<!-- AWARDS -->
+<div id="tab-awards" class="tab">
+  <div class="card" id="awardsGate" style="text-align:center;padding:28px 18px">
+    <div class="lbl" style="margin-bottom:6px"><svg class="icon"><use href="#i-trophy"/></svg>2026 Year-End Awards</div>
+    <div style="font-size:22px;font-weight:800;margin-bottom:4px">Locked until the ceremony</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Enter the password to open the awards show.</div>
+    <form onsubmit="event.preventDefault();unlockAwards()" style="display:flex;gap:8px;max-width:340px;margin:0 auto">
+      <input type="password" id="awardsPw" placeholder="Password" autocomplete="off" />
+      <button class="btn btn-primary" style="flex-shrink:0"><svg class="icon"><use href="#i-lock"/></svg>Unlock</button>
+    </form>
+    <div id="awardsErr" style="display:none;color:var(--red);font-size:13px;margin-top:10px">Wrong password — try again.</div>
+  </div>
+  <div id="awardsShow" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div class="lbl" style="margin:0"><svg class="icon"><use href="#i-trophy"/></svg>2026 Year-End Awards</div>
+      <a class="btn btn-ghost btn-sm" href="awards.html" target="_blank" rel="noopener">Open full screen</a>
+    </div>
+    <iframe id="awardsFrame" title="2026 Year-End Awards" style="width:100%;height:min(72vh,640px);border:1px solid var(--border);border-radius:20px;background:#0a0a16" allow="fullscreen"></iframe>
+  </div>
+</div>
+
 <!-- LIGHTBOX -->
 <div id="lightbox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:300;align-items:center;justify-content:center;cursor:zoom-out" onclick="this.style.display='none'">
   <img id="lightboxImg" style="max-width:96vw;max-height:92vh;border-radius:12px" />
@@ -603,15 +625,16 @@ let currentTeams = null;
 let weatherCache = null;
 
 // ── NAV ──────────────────────────────────────────────────────
-const TAB_HASHES = { avail:'field', teams:'teams', squad:'squad', stats:'stats', photos:'photos' };
-const HASH_TABS  = { field:'avail', teams:'teams', squad:'squad', stats:'stats', photos:'photos' };
+const TAB_HASHES = { avail:'field', teams:'teams', squad:'squad', stats:'stats', photos:'photos', awards:'awards' };
+const HASH_TABS  = { field:'avail', teams:'teams', squad:'squad', stats:'stats', photos:'photos', awards:'awards' };
 function switchTab(name, opts) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
   document.querySelectorAll('.nav button').forEach(b => b.classList.remove('active'));
   $(`tab-${name}`).classList.add('active');
-  document.querySelectorAll('.nav button')[{avail:0,teams:1,squad:2,stats:3,photos:4}[name]].classList.add('active');
+  document.querySelectorAll('.nav button')[{avail:0,teams:1,squad:2,stats:3,photos:4,awards:5}[name]].classList.add('active');
   if (name === 'stats') renderStats();
   if (name === 'photos') renderPhotos();
+  if (name === 'awards' && sessionStorage.getItem('awards_pw')) showAwards();
   if (name === 'squad') renderSquad();
   if (!opts?.fromHash) {
     const hash = '#' + TAB_HASHES[name];
@@ -2115,6 +2138,28 @@ async function renderFixtures() {
       <div style="flex-shrink:0">${badge}</div>
     </div>`;
   }).join('');
+}
+
+// ── AWARDS (password-gated; the awards data itself is encrypted in awards.enc.json) ──
+async function awardsPwOk(pw) {
+  try {
+    const enc = await (await fetch('awards.enc.json', { cache:'no-store' })).json();
+    const b = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name:'PBKDF2', salt:b(enc.salt), iterations:200000, hash:'SHA-256' }, km, { name:'AES-GCM', length:256 }, false, ['decrypt']);
+    await crypto.subtle.decrypt({ name:'AES-GCM', iv:b(enc.iv) }, key, b(enc.ct));
+    return true;
+  } catch { return false; }
+}
+function showAwards() {
+  $('awardsGate').style.display = 'none';
+  $('awardsShow').style.display = '';
+  if (!$('awardsFrame').src) $('awardsFrame').src = 'awards.html';
+}
+async function unlockAwards() {
+  const pw = $('awardsPw').value;
+  if (await awardsPwOk(pw)) { sessionStorage.setItem('awards_pw', pw); $('awardsErr').style.display = 'none'; showAwards(); }
+  else { $('awardsErr').style.display = ''; $('awardsPw').select(); }
 }
 
 // ── PHOTOS ───────────────────────────────────────────────────

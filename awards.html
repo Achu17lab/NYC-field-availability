@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sports Day Awards 2026</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap">
+<style>
+:root { --bg:#0a0a16; --text:#f5f6ff; --muted:#9497b9; --lime:#c8ff4a; --violet:#8b7cff; --coral:#ff4d6d; --gold:#ffd166; }
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; overflow:hidden; }
+body { font-family:'Outfit',system-ui,sans-serif; color:var(--text); background:
+  radial-gradient(900px 600px at 10% -10%, rgba(200,255,74,.18), transparent 60%),
+  radial-gradient(900px 600px at 105% 10%, rgba(139,124,255,.26), transparent 60%),
+  radial-gradient(800px 600px at 50% 115%, rgba(255,77,109,.14), transparent 60%), var(--bg);
+  user-select:none; cursor:pointer; }
+canvas#confetti { position:fixed; inset:0; pointer-events:none; z-index:5; }
+.slide { position:fixed; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:4vh 4vw; }
+.slide.on { display:flex; animation:rise .5s cubic-bezier(.2,.8,.3,1); }
+@keyframes rise { from{opacity:0; transform:translateY(24px)} to{opacity:1; transform:none} }
+.kicker { font-size:clamp(13px,1.6vw,20px); font-weight:700; letter-spacing:.28em; text-transform:uppercase; color:var(--lime); }
+h1 { font-size:clamp(44px,9vw,128px); font-weight:900; line-height:.95; letter-spacing:-.03em; margin:.15em 0; }
+h1 b { color:var(--lime); }
+h2 { font-size:clamp(34px,6vw,84px); font-weight:900; letter-spacing:-.02em; line-height:1; margin:.2em 0 .12em; }
+.sub { font-size:clamp(15px,2vw,26px); color:var(--muted); max-width:28em; }
+.hint { position:fixed; bottom:2.2vh; left:0; right:0; text-align:center; font-size:13px; color:var(--muted); letter-spacing:.12em; text-transform:uppercase; }
+.count { position:fixed; top:2.4vh; right:3vw; font-size:13px; color:var(--muted); letter-spacing:.14em; }
+
+/* Roulette reel */
+.reel-wrap { position:relative; width:100vw; height:clamp(170px,30vh,300px); margin:4vh 0 2vh; overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent); mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent); }
+.reel { position:absolute; top:0; left:0; height:100%; display:flex; gap:var(--gap); align-items:center; will-change:transform; }
+.cardp { flex:0 0 var(--cw); height:92%; border-radius:26px; background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.04)); border:1px solid rgba(255,255,255,.12);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; }
+.ava { width:58%; aspect-ratio:1; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:clamp(22px,3.4vw,46px); color:#fff; background-size:cover; background-position:center; text-shadow:0 2px 6px rgba(0,0,0,.4); }
+.cardp span { font-weight:700; font-size:clamp(13px,1.5vw,20px); }
+.pointer { position:absolute; left:50%; top:0; bottom:0; width:calc(var(--cw) + 14px); transform:translateX(-50%); border:3px solid var(--lime); border-radius:30px; box-shadow:0 0 40px rgba(200,255,74,.35), inset 0 0 30px rgba(200,255,74,.12); pointer-events:none; }
+.spin-btn { margin-top:1vh; font:inherit; font-weight:800; font-size:clamp(16px,2vw,24px); padding:.8em 2em; border:none; border-radius:999px; background:var(--lime); color:#0a0a16; cursor:pointer; box-shadow:0 12px 40px rgba(200,255,74,.35); }
+.spin-btn:active { transform:scale(.96); }
+
+/* Reveal */
+.reveal { display:none; flex-direction:column; align-items:center; }
+.revealed .reveal { display:flex; animation:pop .7s cubic-bezier(.2,1.4,.3,1); }
+.revealed .reel-wrap, .revealed .spin-btn, .revealed .sub { display:none; }
+@keyframes pop { from{opacity:0; transform:scale(.6)} to{opacity:1; transform:none} }
+.win-ava { width:clamp(150px,26vh,260px); aspect-ratio:1; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:clamp(50px,9vh,96px); font-weight:900; color:#fff; background-size:cover; background-position:center;
+  box-shadow:0 0 0 6px var(--gold), 0 0 80px rgba(255,209,102,.5); margin:2vh 0 1.5vh; }
+.win-name { font-size:clamp(46px,9vw,120px); font-weight:900; letter-spacing:-.03em; line-height:1; color:var(--lime); }
+.win-stat { font-size:clamp(18px,2.6vw,34px); font-weight:700; margin-top:.5em; }
+.runners { margin-top:1.2em; font-size:clamp(14px,1.7vw,22px); color:var(--muted); }
+.runners b { color:var(--text); font-weight:700; }
+</style>
+</head>
+<body>
+<canvas id="confetti"></canvas>
+<div class="count" id="count"></div>
+<div id="deck"></div>
+<div id="gate" style="position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;cursor:default">
+  <form id="gateForm" style="text-align:center;width:min(360px,86vw)">
+    <div class="kicker">2026 Year-End Awards</div>
+    <h2 style="font-size:40px;margin:.3em 0 .6em">Locked</h2>
+    <input id="gatePw" type="password" placeholder="Password" autocomplete="off" style="width:100%;font:inherit;font-size:18px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#fff;text-align:center" />
+    <div id="gateErr" style="visibility:hidden;color:var(--coral);font-size:14px;margin:10px 0">Wrong password</div>
+    <button class="spin-btn" style="font-size:17px">Unlock</button>
+  </form>
+</div>
+<div class="hint" id="hint">Space / click to continue · ← to go back</div>
+
+<script>
+
+function start(AWARDS, PHOTOS) {
+document.getElementById('gate').remove();
+const hue = n => { let h=0; for (const c of n.toLowerCase()) h=(c.charCodeAt(0)+((h<<5)-h))|0; return ((h%360)+360)%360; };
+const avaStyle = n => PHOTOS[n] ? `background-image:url('${PHOTOS[n]}')` : `background:linear-gradient(135deg,hsl(${hue(n)},60%,48%),hsl(${(hue(n)+45)%360},62%,34%))`;
+const initials = n => PHOTOS[n] ? '' : n.slice(0,2).toUpperCase();
+
+const deck = document.getElementById('deck');
+const slides = [];
+function add(html, cls='') { const d=document.createElement('section'); d.className='slide '+cls; d.innerHTML=html; deck.appendChild(d); slides.push(d); return d; }
+
+add(`<div class="kicker">DeWitt Clinton · 2026 Year-End Awards</div><h1>SPORTS <b>DAY</b><br>AWARDS</h1><div class="sub">${AWARDS.length} awards. One reel. No recounts.</div>`);
+AWARDS.forEach((a,i) => {
+  const s = add(`<div class="kicker">${a.kicker||'Award '+(i+1)}</div><h2>${a.title}</h2><div class="sub">${a.blurb||''}</div>
+    <div class="reel-wrap"><div class="reel"></div><div class="pointer"></div></div>
+    <button class="spin-btn">Spin</button>
+    <div class="reveal"><div class="win-ava" style="${avaStyle(a.winner)}">${initials(a.winner)}</div>
+      <div class="win-name">${a.winner}</div><div class="win-stat">${a.stat||''}</div>
+      ${a.runners?`<div class="runners">${a.runners.startsWith('Also')?'':'Runners-up: '}<b>${a.runners}</b></div>`:''}</div>`, 'award');
+  s._award = a; s._state = 'ready';
+});
+add(`<div class="kicker">That's a wrap</div><h1>SEE YOU<br><b>NEXT SEASON</b></h1><div class="sub">Same field. Same excuses.</div>`);
+
+const WIN_AT = 42, TOTAL = 48;
+function buildReel(s) {
+  const a = s._award, reel = s.querySelector('.reel');
+  const others = a.nominees.filter(n => n !== a.winner);
+  const seq = [];
+  for (let i=0;i<TOTAL;i++) {
+    if (i === WIN_AT) { seq.push(a.winner); continue; }
+    let pick; do { pick = a.nominees[Math.floor(Math.random()*a.nominees.length)]; } while (pick === seq[i-1] || (Math.abs(i-WIN_AT)<=1 && pick===a.winner));
+    seq.push(pick);
+  }
+  // near-miss: the card just before the winner is always a rival
+  if (others.length) seq[WIN_AT-1] = others[0], seq[WIN_AT+1] = others[others.length>1?1:0];
+  for (let i=1;i<TOTAL;i++) if (seq[i]===seq[i-1] && i!==WIN_AT && i-1!==WIN_AT) { const alt=others.find(n=>n!==seq[i-1] && n!==seq[i+1]); if (alt) seq[i]=alt; }
+  reel.innerHTML = seq.map(n => `<div class="cardp"><div class="ava" style="${avaStyle(n)}">${initials(n)}</div><span>${n}</span></div>`).join('');
+  reel.style.transition = 'none'; reel.style.transform = 'translateX(0)';
+}
+function sizeReel(s) {
+  const wrap = s.querySelector('.reel-wrap');
+  const cw = Math.round(wrap.clientHeight * .78), gap = Math.round(cw*.1);
+  wrap.style.setProperty('--cw', cw+'px'); wrap.style.setProperty('--gap', gap+'px');
+  return { cw, gap, vw: wrap.clientWidth };
+}
+function spin(s) {
+  if (s._state !== 'ready') return;
+  s._state = 'spinning'; s.querySelector('.spin-btn').style.visibility='hidden';
+  const { cw, gap, vw } = sizeReel(s);
+  const reel = s.querySelector('.reel');
+  const target = -(WIN_AT*(cw+gap)) + vw/2 - cw/2;
+  void reel.offsetWidth;
+  reel.style.transition = 'transform 6.5s cubic-bezier(.1,.7,.1,1)';
+  reel.style.transform = `translateX(${target}px)`;
+  setTimeout(() => { s._state = 'landed'; setTimeout(() => reveal(s), 900); }, 6600);
+}
+function reveal(s) { if (s._state==='revealed') return; s._state='revealed'; s.classList.add('revealed'); burst(); }
+
+let cur = 0;
+function show(i) {
+  cur = Math.max(0, Math.min(slides.length-1, i));
+  slides.forEach((s,j) => s.classList.toggle('on', j===cur));
+  const s = slides[cur];
+  if (s._award) { s._state='ready'; s.classList.remove('revealed'); s.querySelector('.spin-btn').style.visibility=''; sizeReel(s); buildReel(s); }
+  document.getElementById('count').textContent = s._award ? `${slides.indexOf(s)} / ${AWARDS.length}` : '';
+}
+function advance() {
+  const s = slides[cur];
+  if (s._award && s._state==='ready') return spin(s);
+  if (s._award && s._state==='spinning') return;
+  if (s._award && s._state==='landed') return reveal(s);
+  show(cur+1);
+}
+addEventListener('keydown', e => {
+  if ([' ','Enter','ArrowRight','PageDown'].includes(e.key)) { e.preventDefault(); advance(); }
+  if (['ArrowLeft','PageUp'].includes(e.key)) show(cur-1);
+  if (e.key==='f') document.documentElement.requestFullscreen?.();
+});
+addEventListener('click', advance);
+addEventListener('resize', () => { const s=slides[cur]; if (s._award && s._state==='ready') { sizeReel(s); buildReel(s); } });
+
+// Confetti
+const cv = document.getElementById('confetti'), cx = cv.getContext('2d'); let bits = [], raf = 0;
+function fit(){ cv.width=innerWidth; cv.height=innerHeight; } fit(); addEventListener('resize', fit);
+function burst() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cols=['#c8ff4a','#8b7cff','#ff4d6d','#ffd166','#ffffff'];
+  for (let i=0;i<220;i++) bits.push({ x:innerWidth/2, y:innerHeight*.45, vx:(Math.random()-.5)*26, vy:-Math.random()*22-4, r:Math.random()*7+4, c:cols[i%5], a:Math.random()*6, va:(Math.random()-.5)*.4, life:0 });
+  if (!raf) raf = requestAnimationFrame(tick);
+}
+function tick() {
+  cx.clearRect(0,0,cv.width,cv.height);
+  bits = bits.filter(b => b.y < cv.height+40 && b.life < 260);
+  for (const b of bits) { b.vy += .45; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.a += b.va; b.life++;
+    cx.save(); cx.translate(b.x,b.y); cx.rotate(b.a); cx.fillStyle=b.c; cx.fillRect(-b.r/2,-b.r/2,b.r,b.r*.6); cx.restore(); }
+  raf = bits.length ? requestAnimationFrame(tick) : 0;
+}
+show(0);
+}
+
+async function unlock(pw) {
+  const enc = await (await fetch('awards.enc.json', { cache: 'no-store' })).json();
+  const b = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
+  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await crypto.subtle.deriveKey({ name:'PBKDF2', salt:b(enc.salt), iterations:200000, hash:'SHA-256' }, km, { name:'AES-GCM', length:256 }, false, ['decrypt']);
+  const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b(enc.iv) }, key, b(enc.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function tryUnlock(pw, silent) {
+  try { const d = await unlock(pw); sessionStorage.setItem('awards_pw', pw); start(d.awards, d.photos); }
+  catch (e) { if (!silent) { document.getElementById('gateErr').style.visibility = 'visible'; document.getElementById('gatePw').select(); } }
+}
+document.getElementById('gateForm').addEventListener('submit', e => { e.preventDefault(); tryUnlock(document.getElementById('gatePw').value); });
+const saved = sessionStorage.getItem('awards_pw'); if (saved) tryUnlock(saved, true);
+</script>
+</body>
+</html>
