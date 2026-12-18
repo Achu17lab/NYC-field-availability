@@ -64,7 +64,7 @@ h2 { font-size:clamp(34px,6vw,84px); font-weight:900; letter-spacing:-.02em; lin
     <button class="spin-btn" style="font-size:17px">Unlock</button>
   </form>
 </div>
-<div class="hint" id="hint">Space / click to continue · ← to go back</div>
+<div class="hint" id="hint">Tap or press space to continue</div>
 
 <script>
 
@@ -145,7 +145,11 @@ addEventListener('keydown', e => {
   if (['ArrowLeft','PageUp'].includes(e.key)) show(cur-1);
   if (e.key==='f') document.documentElement.requestFullscreen?.();
 });
-addEventListener('click', advance);
+// Tap anywhere to continue. pointerup (not click) because iOS Safari doesn't fire click on non-interactive elements.
+let lastTap = 0;
+const onTap = e => { if (e.target.closest('a,input')) return; const t = Date.now(); if (t - lastTap < 350) return; lastTap = t; advance(); };
+document.addEventListener('pointerup', onTap);
+document.addEventListener('touchend', e => { e.preventDefault(); onTap(e); }, { passive:false });
 addEventListener('resize', () => { const s=slides[cur]; if (s._award && s._state==='ready') { sizeReel(s); buildReel(s); } });
 
 // Confetti

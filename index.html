@@ -322,7 +322,7 @@ details[open] summary::before { content: "▼ "; }
   <button onclick="switchTab('squad')"><svg class="icon"><use href="#i-users"/></svg><span>Squad</span></button>
   <button onclick="switchTab('stats')"><svg class="icon"><use href="#i-chart"/></svg><span>Stats</span></button>
   <button onclick="switchTab('photos')"><svg class="icon"><use href="#i-camera"/></svg><span>Photos</span></button>
-  <button onclick="switchTab('awards')"><svg class="icon"><use href="#i-trophy"/></svg><span>Awards</span></button>
+  <button onclick="switchTab('awards')"><svg class="icon"><use href="#i-trophy"/></svg><span>2026</span></button>
 </nav>
 
 <!-- AVAILABILITY -->
@@ -516,6 +516,12 @@ details[open] summary::before { content: "▼ "; }
 
 <!-- AWARDS -->
 <div id="tab-awards" class="tab">
+  <div class="card" style="text-align:center;padding:26px 18px;background:linear-gradient(135deg,rgba(200,255,74,.16),rgba(139,124,255,.2))">
+    <div class="lbl" style="margin-bottom:6px">2026 Year-End Wrap</div>
+    <div style="font-size:26px;font-weight:800;line-height:1.1;margin-bottom:6px">Sports Day Wrapped</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Our year in football — the games, the goals, the photos.</div>
+    <button class="btn btn-primary" onclick="openWrapped()">Play our 2026</button>
+  </div>
   <div class="card" id="awardsGate" style="text-align:center;padding:28px 18px">
     <div class="lbl" style="margin-bottom:6px"><svg class="icon"><use href="#i-trophy"/></svg>2026 Year-End Awards</div>
     <div style="font-size:22px;font-weight:800;margin-bottom:4px">Locked until the ceremony</div>
@@ -533,6 +539,12 @@ details[open] summary::before { content: "▼ "; }
     </div>
     <iframe id="awardsFrame" title="2026 Year-End Awards" style="width:100%;height:min(72vh,640px);border:1px solid var(--border);border-radius:20px;background:#0a0a16" allow="fullscreen"></iframe>
   </div>
+</div>
+
+<!-- WRAPPED OVERLAY -->
+<div id="wrappedOverlay" style="display:none;position:fixed;inset:0;z-index:400;background:#050510">
+  <iframe id="wrappedFrame" title="Sports Day Wrapped" style="width:100%;height:100%;border:0"></iframe>
+  <button onclick="closeWrapped()" aria-label="Close" style="position:absolute;top:calc(22px + env(safe-area-inset-top));right:14px;width:38px;height:38px;border-radius:50%;border:none;background:rgba(0,0,0,.45);color:#fff;font-size:22px;line-height:1;cursor:pointer">×</button>
 </div>
 
 <!-- LIGHTBOX -->
@@ -2151,6 +2163,8 @@ async function awardsPwOk(pw) {
     return true;
   } catch { return false; }
 }
+function openWrapped() { $('wrappedFrame').src = 'wrapped.html'; $('wrappedOverlay').style.display = 'block'; }
+function closeWrapped() { $('wrappedOverlay').style.display = 'none'; $('wrappedFrame').src = 'about:blank'; }
 function showAwards() {
   $('awardsGate').style.display = 'none';
   $('awardsShow').style.display = '';

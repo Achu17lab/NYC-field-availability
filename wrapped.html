@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Sports Day Wrapped 2026</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+html,body { height:100%; background:#050510; overflow:hidden; }
+body { font-family:'Outfit',system-ui,sans-serif; color:#fff; display:flex; align-items:center; justify-content:center; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+#stage { position:relative; width:min(100vw, calc(100vh * 9 / 16)); height:100vh; height:100dvh; overflow:hidden; background:#0a0a16; }
+@media (min-width:700px) { #stage { height:min(100vh, 900px); width:min(100vw, calc(min(100vh, 900px) * 9 / 16)); border-radius:28px; box-shadow:0 30px 90px rgba(0,0,0,.7); } }
+#bars { position:absolute; top:calc(10px + env(safe-area-inset-top)); left:10px; right:10px; display:flex; gap:4px; z-index:10; }
+#bars i { flex:1; height:3px; border-radius:3px; background:rgba(255,255,255,.28); overflow:hidden; }
+#bars i b { display:block; height:100%; width:0; background:#fff; }
+#bars i.done b { width:100%; }
+#bars i.on b { animation:fill var(--dur) linear forwards; }
+#stage.paused #bars i.on b { animation-play-state:paused; }
+@keyframes fill { to { width:100%; } }
+.brand { position:absolute; top:calc(24px + env(safe-area-inset-top)); left:16px; z-index:10; font-size:11px; font-weight:800; letter-spacing:.2em; opacity:.85; }
+.slide { position:absolute; inset:0; display:none; flex-direction:column; justify-content:center; padding:70px 26px 60px; overflow:hidden; }
+.slide.on { display:flex; }
+.slide > * { position:relative; z-index:2; }
+.blob { position:absolute !important; z-index:1 !important; border-radius:50%; filter:blur(50px); opacity:.75; animation:drift 9s ease-in-out infinite alternate; }
+@keyframes drift { to { transform:translate(30px,-40px) scale(1.25) rotate(25deg); } }
+.k { font-size:13px; font-weight:800; letter-spacing:.22em; text-transform:uppercase; opacity:.85; margin-bottom:14px; }
+.big { font-size:clamp(64px,26vw,150px); font-weight:900; line-height:.86; letter-spacing:-.04em; }
+.h { font-size:clamp(34px,10.5vw,58px); font-weight:900; line-height:1; letter-spacing:-.025em; }
+.p { font-size:clamp(17px,4.8vw,24px); font-weight:600; line-height:1.3; margin-top:16px; opacity:.95; }
+.small { font-size:14px; opacity:.8; margin-top:14px; font-weight:600; }
+.on .a1 { animation:up .7s .05s both cubic-bezier(.2,.9,.3,1); } .on .a2 { animation:up .7s .35s both cubic-bezier(.2,.9,.3,1); }
+.on .a3 { animation:up .7s .7s both cubic-bezier(.2,.9,.3,1); } .on .a4 { animation:up .7s 1.1s both cubic-bezier(.2,.9,.3,1); }
+@keyframes up { from { opacity:0; transform:translateY(34px) scale(.96); } to { opacity:1; transform:none; } }
+.t-lime { background:#c8ff4a; color:#0a0a16; } .t-violet { background:#5b3df5; } .t-coral { background:#ff4d6d; }
+.t-ink { background:#0a0a16; } .t-gold { background:#ffb547; color:#1b1203; } .t-teal { background:#0fbf9f; color:#04120a; } .t-pink { background:#ff7ad9; color:#1a0514; }
+.list { margin-top:22px; display:flex; flex-direction:column; gap:10px; }
+.row { display:flex; align-items:center; gap:12px; font-weight:800; font-size:clamp(18px,5.4vw,26px); }
+.row .n { width:1.3em; opacity:.6; } .row .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.row .v { font-variant-numeric:tabular-nums; }
+.barrow { height:10px; border-radius:6px; background:currentColor; opacity:.9; transform-origin:left; }
+.on .barrow { animation:grow .9s both cubic-bezier(.2,.9,.3,1); } @keyframes grow { from { transform:scaleX(0); } }
+.months { display:flex; align-items:flex-end; gap:6px; height:150px; margin-top:26px; }
+.months div { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:6px; font-size:11px; font-weight:800; height:100%; }
+.months i { width:100%; border-radius:8px 8px 3px 3px; background:currentColor; transform-origin:bottom; }
+.on .months i { animation:growY .9s both cubic-bezier(.2,.9,.3,1); } @keyframes growY { from { transform:scaleY(0); } }
+.collage { position:absolute !important; inset:0; z-index:0 !important; display:grid; grid-template-columns:repeat(3,1fr); gap:4px; transform:rotate(-6deg) scale(1.35); }
+.collage img { width:100%; aspect-ratio:3/4; object-fit:cover; border-radius:10px; animation:kb 14s ease-in-out infinite alternate; }
+.collage img:nth-child(odd) { animation-direction:alternate-reverse; }
+@keyframes kb { from { transform:scale(1); } to { transform:scale(1.14); } }
+.shade { position:absolute !important; inset:0; z-index:1 !important; background:linear-gradient(180deg, rgba(5,5,16,.55), rgba(5,5,16,.2) 40%, rgba(5,5,16,.88)); }
+.polas { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:22px; }
+.polas figure { background:#fff; padding:7px 7px 22px; border-radius:6px; box-shadow:0 12px 30px rgba(0,0,0,.4); }
+.polas figure:nth-child(1){ transform:rotate(-4deg);} .polas figure:nth-child(2){ transform:rotate(3deg) translateY(10px);} .polas figure:nth-child(3){ transform:rotate(2deg);} .polas figure:nth-child(4){ transform:rotate(-3deg) translateY(8px);}
+.polas img { width:100%; aspect-ratio:1; object-fit:cover; display:block; border-radius:3px; }
+#load { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:800; letter-spacing:.2em; font-size:13px; z-index:20; background:#0a0a16; }
+.tap { position:absolute; bottom:calc(18px + env(safe-area-inset-bottom)); left:0; right:0; text-align:center; font-size:11px; letter-spacing:.18em; font-weight:700; opacity:.6; z-index:10; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bars"></div>
+  <div class="brand">SPORTS DAY · WRAPPED</div>
+  <div id="slides"></div>
+  <div class="tap" id="tap">TAP TO SKIP · HOLD TO PAUSE</div>
+  <div id="load">LOADING YOUR YEAR…</div>
+</div>
+<script>
+const sb = supabase.createClient('https://wkvakrcappcyftdoejjw.supabase.co', 'sb_publishable_rR4eJsgFCJbDjXDNr41ilA_K513-qgF');
+const YEAR = '2026', DUR = 7000;
+const nk = s => (s||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const clean = s => (s||'').replace(/[​-‏⁠﻿]/g,'').trim();
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const fmtD = d => { const p = d.split('-').map(Number); return MON[p[1]-1] + ' ' + p[2]; };
+const letters = g => ['A','B','C'].filter(t => Array.isArray(g['team'+t]));
+const shuffle = a => { a = a.slice(); for (let i=a.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+
+function crunch(games) {
+  const played = games.filter(g => g.result && g.date.startsWith(YEAR)).sort((a,b) => a.date.localeCompare(b.date));
+  const name = {}, P = {}; const reg = raw => { const k = nk(raw); if (k && !name[k]) name[k] = clean(raw); return k; };
+  const ens = k => P[k] || (P[k] = { gp:0, g:0, a:0 });
+  let goals = 0, ogs = 0, rr = 0, draws = 0, aWins = 0, bWins = 0, two = 0;
+  let wild = null, margin = null, firstGoal = null, lastGoal = null; const duo = {}, pair = {}, month = Array(12).fill(0), dow = {};
+  for (const g of played) {
+    month[+g.date.slice(5,7)-1]++;
+    const day = new Date(g.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'}); dow[day] = (dow[day]||0)+1;
+    const rosters = letters(g).map(t => [...new Set(g['team'+t].map(reg).filter(Boolean))]);
+    rosters.flat().forEach(k => ens(k).gp++);
+    for (const r of rosters) for (let i=0;i<r.length;i++) for (let j=i+1;j<r.length;j++) { const key=[r[i],r[j]].sort().join('|'); pair[key]=(pair[key]||0)+1; }
+    const evs = g.result.goals || [];
+    for (const e of evs) {
+      goals++; if (e.og) ogs++; else { ens(reg(e.player)).g++; const fg = { who:clean(e.player), d:g.date }; if (!firstGoal) firstGoal = fg; lastGoal = fg; }
+      if (e.assist) { ens(reg(e.assist)).a++; if (!e.og) { const key = reg(e.assist)+'|'+reg(e.player); duo[key]=(duo[key]||0)+1; } }
+    }
+    if (g.mode === 'rr') { rr++; continue; }
+    two++;
+    const sA = g.result.scoreA ?? evs.filter(e=>e.team==='A').length, sB = g.result.scoreB ?? evs.filter(e=>e.team==='B').length;
+    if (sA === sB) draws++; else if (sA > sB) aWins++; else bWins++;
+    if (!wild || sA+sB > wild.t) wild = { t:sA+sB, s:sA+'–'+sB, d:g.date };
+    if (!margin || Math.abs(sA-sB) > margin.m) margin = { m:Math.abs(sA-sB), s:Math.max(sA,sB)+'–'+Math.min(sA,sB), d:g.date };
+  }
+  const top = (f, n=5) => Object.entries(P).map(([k,v]) => [name[k], f(v)]).filter(x => x[1] > 0).sort((a,b) => b[1]-a[1]).slice(0,n);
+  const best = o => Object.entries(o).sort((a,b) => b[1]-a[1])[0];
+  const d = best(duo), pr = best(pair);
+  return { n:played.length, players:Object.keys(P).length, first:played[0]?.date, last:played.at(-1)?.date, goals, ogs, rr, draws, aWins, bWins, two, wild, margin, month,
+    dow:best(dow), cameos:Object.values(P).filter(v => v.gp === 1).length, regulars:Object.values(P).filter(v => v.gp >= 10).length,
+    iron:top(v=>v.gp), firstGoal, lastGoal, scored:Object.values(P).filter(v => v.g > 0).length,
+    duo:d && { from:name[d[0].split('|')[0]], to:name[d[0].split('|')[1]], n:d[1] }, pair:pr && { a:name[pr[0].split('|')[0]], b:name[pr[0].split('|')[1]], n:pr[1] } };
+}
+
+const blob = (c, s, pos) => '<div class="blob" style="background:'+c+';width:'+s+'px;height:'+s+'px;'+pos+'"></div>';
+const rows = (list, unit) => { unit = unit || ''; const max = (list[0] && list[0][1]) || 1; return '<div class="list">' + list.map((x,i) => '<div class="a'+Math.min(4,i+2)+'"><div class="row"><span class="n">'+(i+1)+'</span><span class="nm">'+x[0]+'</span><span class="v">'+x[1]+unit+'</span></div><div class="barrow" style="width:'+Math.max(8,x[1]/max*100)+'%;animation-delay:'+(.3+i*.12)+'s"></div></div>').join('') + '</div>'; };
+
+function build(S, photos) {
+  const pick = n => shuffle(photos).slice(0,n).map(p => p.url);
+  const collage = n => '<div class="collage">' + pick(n).map(u => '<img src="'+u+'" alt="">').join('') + '</div><div class="shade"></div>';
+  const maxM = Math.max.apply(null, S.month), peak = S.month.indexOf(maxM);
+  const drawPct = S.two ? Math.round(S.draws / S.two * 100) : 0;
+  return [
+    ['t-ink', collage(12) + '<div class="k a1">'+YEAR+' · DeWitt Clinton</div><div class="h a2" style="font-size:clamp(46px,14vw,78px)">Your year<br>in football,<br><span style="color:#c8ff4a">wrapped.</span></div><div class="p a3">Snow, sun, and a suspicious number of draws.</div>'],
+    ['t-lime', blob('#5b3df5',260,'top:-60px;right:-80px') + blob('#ff7ad9',200,'bottom:40px;left:-70px') + '<div class="k a1">You kept showing up</div><div class="big a2" data-count="'+S.n+'">0</div><div class="h a3">game days.</div><div class="p a4">From '+fmtD(S.first)+' to '+fmtD(S.last)+'. '+S.players+' different people pulled on a bib.</div>'],
+    ['t-violet', blob('#ff4d6d',280,'bottom:-90px;right:-60px') + blob('#c8ff4a',160,'top:90px;left:-60px') + '<div class="k a1">Together you scored</div><div class="big a2" data-count="'+S.goals+'">0</div><div class="h a3">goals.</div><div class="p a4">That\'s '+(S.goals/S.n).toFixed(1)+' a game.'+(S.wild ? ' The wildest one finished '+S.wild.s+' on '+fmtD(S.wild.d)+'.' : '')+'</div>'],
+    ['t-coral', blob('#ffb547',240,'top:-70px;left:-60px') + '<div class="k a1">Proof it happened</div><div class="h a2">Every squad photo tells a story.</div><div class="polas a3">' + pick(4).map(u => '<figure><img src="'+u+'" alt=""></figure>').join('') + '</div>'],
+    ['t-ink', blob('#5b3df5',300,'top:-100px;right:-100px') + blob('#0fbf9f',200,'bottom:-40px;left:-80px') + '<div class="k a1" style="color:#c8ff4a">The ever-presents</div><div class="h a1">Rain or shine, these five were there.</div>' + rows(S.iron, ' games')],
+    ['t-gold', blob('#ff4d6d',240,'bottom:-70px;left:-70px') + blob('#fff',160,'top:60px;right:-50px') + '<div class="k a1">Nobody could be separated</div><div class="big a2"><span data-count="'+drawPct+'">0</span>%</div><div class="h a3">of games ended level.</div><div class="p a4">'+S.draws+' draws. Team A won '+S.aWins+', Team B won '+S.bWins+'.'+(S.margin ? ' Biggest gap all year: '+S.margin.s+' on '+fmtD(S.margin.d)+'.' : '')+'</div>'],
+    ['t-teal', blob('#5b3df5',260,'top:-80px;left:-80px') + blob('#c8ff4a',180,'bottom:20px;right:-60px') + '<div class="k a1">Your favourite connection</div>' + (S.duo ? '<div class="h a2">'+S.duo.from+'<br>→ '+S.duo.to+'</div><div class="p a3">'+S.duo.n+' goals from that exact pass. Somebody mark them.</div>' : '') + (S.pair ? '<div class="small a4">Most time on the same team: '+S.pair.a+' &amp; '+S.pair.b+', '+S.pair.n+' games together.</div>' : '')],
+    ['t-pink', blob('#5b3df5',240,'bottom:-80px;right:-80px') + '<div class="k a1">Peak season</div><div class="h a2">'+MON[peak]+' was your month.</div><div class="p a3">'+maxM+' game days. '+(S.dow ? 'And '+S.dow[0]+' was the day, '+S.dow[1]+' times.' : '')+'</div><div class="months a4">' + S.month.map((v,i) => '<div><i style="height:'+(v/maxM*100)+'%;animation-delay:'+(.6+i*.05)+'s"></i>'+MON[i][0]+'</div>').join('') + '</div>'],
+    ['t-violet', blob('#ff7ad9',260,'top:-80px;right:-80px') + blob('#0fbf9f',180,'bottom:60px;left:-70px') + '<div class="k a1">The small print</div><div class="list" style="gap:18px"><div class="a2"><div class="h">'+S.ogs+' own goal'+(S.ogs===1?'':'s')+'</div><div class="small" style="margin-top:4px">We don\'t need to say who.</div></div><div class="a3"><div class="h">'+S.cameos+' cameos</div><div class="small" style="margin-top:4px">Played once, never seen again.</div></div><div class="a4"><div class="h">'+S.regulars+' regulars</div><div class="small" style="margin-top:4px">Ten or more game days. The core.</div></div></div>'],
+    ['t-ink', blob('#c8ff4a',220,'top:-70px;left:-70px') + blob('#ff4d6d',220,'bottom:-70px;right:-70px') + '<div class="k a1" style="color:#c8ff4a">The bookends</div><div class="list" style="gap:22px">' + (S.firstGoal ? '<div class="a2"><div class="small" style="margin:0 0 4px">First goal of the year · '+fmtD(S.firstGoal.d)+'</div><div class="h">'+S.firstGoal.who+'</div></div>' : '') + (S.lastGoal ? '<div class="a3"><div class="small" style="margin:0 0 4px">Most recent goal · '+fmtD(S.lastGoal.d)+'</div><div class="h">'+S.lastGoal.who+'</div></div>' : '') + '<div class="a4"><div class="h" style="color:#c8ff4a">'+S.scored+' scorers</div><div class="small" style="margin-top:4px">different people found the net this year.</div></div></div>'],
+    ['t-ink', collage(12) + '<div class="k a1">That\'s '+YEAR+'</div><div class="h a2" style="font-size:clamp(46px,14vw,78px)">Same field.<br>Same time.<br><span style="color:#c8ff4a">See you in '+(+YEAR+1)+'.</span></div>'],
+  ];
+}
+
+let cur = 0, timer = 0, startAt = 0, left = DUR, els = [], bars = [];
+function countUp(el) { const to = +el.dataset.count, t0 = performance.now(); (function f(t) { const k = Math.min(1,(t-t0)/1100); el.textContent = Math.round(to * (1-Math.pow(1-k,3))); if (k<1) requestAnimationFrame(f); })(t0); }
+function show(i) {
+  if (i < 0) i = 0; if (i >= els.length) i = els.length-1;
+  cur = i; clearTimeout(timer); left = DUR;
+  els.forEach((e,j) => e.classList.toggle('on', j===i));
+  bars.forEach((b,j) => { b.className = j<i ? 'done' : ''; });
+  void bars[i].offsetWidth; bars[i].className = 'on';
+  els[i].querySelectorAll('[data-count]').forEach(countUp);
+  const col = getComputedStyle(els[i]).color;
+  document.getElementById('tap').style.color = col; document.querySelector('.brand').style.color = col;
+  startAt = Date.now(); if (i < els.length-1) timer = setTimeout(() => show(cur+1), DUR);
+}
+const stage = document.getElementById('stage'); let downAt = 0, held = false;
+stage.addEventListener('pointerdown', () => { downAt = Date.now(); held = false; setTimeout(() => { if (downAt) { held = true; stage.classList.add('paused'); clearTimeout(timer); left -= Date.now()-startAt; } }, 250); });
+stage.addEventListener('pointerup', e => {
+  downAt = 0;
+  if (held) { stage.classList.remove('paused'); startAt = Date.now(); if (cur < els.length-1) timer = setTimeout(() => show(cur+1), Math.max(300,left)); return; }
+  const r = stage.getBoundingClientRect(); show(cur + ((e.clientX - r.left) < r.width*.3 ? -1 : 1));
+});
+addEventListener('keydown', e => { if (['ArrowRight',' '].includes(e.key)) show(cur+1); if (e.key==='ArrowLeft') show(cur-1); });
+
+(async () => {
+  const res = await Promise.all([sb.from('games').select('data'), sb.from('photos').select('url,date')]);
+  const S = crunch((res[0].data||[]).map(r => r.data)), photos = (res[1].data||[]).filter(p => p.date.startsWith(YEAR));
+  const slides = build(S, photos);
+  document.documentElement.style.setProperty('--dur', DUR+'ms');
+  document.getElementById('slides').innerHTML = slides.map(s => '<section class="slide '+s[0]+'">'+s[1]+'</section>').join('');
+  document.getElementById('bars').innerHTML = slides.map(() => '<i><b></b></i>').join('');
+  els = [...document.querySelectorAll('.slide')]; bars = [...document.querySelectorAll('#bars i')];
+  document.getElementById('load').remove(); window.WRAPPED = S; show(0);
+})();
+</script>
+</body>
+</html>
