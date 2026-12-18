@@ -69,6 +69,9 @@ body { font-family:'Outfit',system-ui,sans-serif; color:#fff; display:flex; alig
 <script>
 const sb = supabase.createClient('https://wkvakrcappcyftdoejjw.supabase.co', 'sb_publishable_rR4eJsgFCJbDjXDNr41ilA_K513-qgF');
 const YEAR = '2026', DUR = 7000;
+// Group-chat numbers for 2026: counts only, computed offline from the chat export.
+const CHAT = { total:6718, people:66, top:[['Sathvik',2093],['Achu',1853],['Aanand',329],['Viraaj',259],['Aashim',199]], busiest:'Jun 12', busiestN:136,
+  rosterPosts:['Sathvik',153], onMyWay:['Achu',13], onMyWay2:['Eashwar',10], afterMidnight:['Sathvik',13], questions:['Achu',274], media:['Achu',189] };
 const nk = s => (s||'').normalize('NFKD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const clean = s => (s||'').replace(/[​-‏⁠﻿]/g,'').trim();
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
@@ -81,7 +84,7 @@ function crunch(games) {
   const name = {}, P = {}; const reg = raw => { const k = nk(raw); if (k && !name[k]) name[k] = clean(raw); return k; };
   const ens = k => P[k] || (P[k] = { gp:0, g:0, a:0 });
   let goals = 0, ogs = 0, rr = 0, draws = 0, aWins = 0, bWins = 0, two = 0;
-  let wild = null, margin = null, firstGoal = null, lastGoal = null; const duo = {}, pair = {}, month = Array(12).fill(0), dow = {};
+  let wild = null, margin = null, firstGoal = null, lastGoal = null; const duo = {}, pair = {}, month = Array(12).fill(0), dow = {}; const seq = {}, gseq = {}, mates = {}; let haul = null, hats = 0, braces = 0, assisted = 0;
   for (const g of played) {
     month[+g.date.slice(5,7)-1]++;
     const day = new Date(g.date+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'}); dow[day] = (dow[day]||0)+1;
@@ -89,6 +92,9 @@ function crunch(games) {
     rosters.flat().forEach(k => ens(k).gp++);
     for (const r of rosters) for (let i=0;i<r.length;i++) for (let j=i+1;j<r.length;j++) { const key=[r[i],r[j]].sort().join('|'); pair[key]=(pair[key]||0)+1; }
     const evs = g.result.goals || [];
+    const inGame = {}; evs.forEach(e => { if (!e.og) { const k = nk(e.player); inGame[k] = (inGame[k]||0)+1; } if (e.assist) assisted++; });
+    Object.entries(inGame).forEach(([k,v]) => { if (v >= 3) hats++; else if (v === 2) braces++; if (!haul || v > haul.n) haul = { n:v, who:name[k] || k, d:g.date }; });
+    rosters.forEach(r => r.forEach(k => { (mates[k] = mates[k] || new Set()); r.forEach(o => { if (o !== k) mates[k].add(o); }); (gseq[k] = gseq[k] || []).push(!!inGame[k]); }));
     for (const e of evs) {
       goals++; if (e.og) ogs++; else { ens(reg(e.player)).g++; const fg = { who:clean(e.player), d:g.date }; if (!firstGoal) firstGoal = fg; lastGoal = fg; }
       if (e.assist) { ens(reg(e.assist)).a++; if (!e.og) { const key = reg(e.assist)+'|'+reg(e.player); duo[key]=(duo[key]||0)+1; } }
@@ -97,15 +103,21 @@ function crunch(games) {
     two++;
     const sA = g.result.scoreA ?? evs.filter(e=>e.team==='A').length, sB = g.result.scoreB ?? evs.filter(e=>e.team==='B').length;
     if (sA === sB) draws++; else if (sA > sB) aWins++; else bWins++;
+    rosters.forEach((r,ti) => r.forEach(k => (seq[k] = seq[k] || []).push(sA === sB ? 'D' : ((sA > sB) === (ti === 0) ? 'W' : 'L'))));
     if (!wild || sA+sB > wild.t) wild = { t:sA+sB, s:sA+'–'+sB, d:g.date };
     if (!margin || Math.abs(sA-sB) > margin.m) margin = { m:Math.abs(sA-sB), s:Math.max(sA,sB)+'–'+Math.min(sA,sB), d:g.date };
   }
   const top = (f, n=5) => Object.entries(P).map(([k,v]) => [name[k], f(v)]).filter(x => x[1] > 0).sort((a,b) => b[1]-a[1]).slice(0,n);
   const best = o => Object.entries(o).sort((a,b) => b[1]-a[1])[0];
   const d = best(duo), pr = best(pair);
+  const run = (arr, ok) => { let b = 0, c = 0; arr.forEach(x => { c = ok(x) ? c+1 : 0; if (c > b) b = c; }); return b; };
+  const topRun = (m, ok) => { const e = Object.entries(m).map(([k,a]) => [name[k], run(a, ok)]).sort((a,b) => b[1]-a[1])[0]; return e && { who:e[0], n:e[1] }; };
+  const rates = Object.entries(seq).filter(([,a]) => a.length >= 8).map(([k,a]) => [name[k], Math.round(a.filter(x => x==='W').length / a.length * 100)]).sort((a,b) => b[1]-a[1]);
+  const social = Object.entries(mates).map(([k,v]) => [name[k], v.size]).sort((a,b) => b[1]-a[1])[0];
   return { n:played.length, players:Object.keys(P).length, first:played[0]?.date, last:played.at(-1)?.date, goals, ogs, rr, draws, aWins, bWins, two, wild, margin, month,
     dow:best(dow), cameos:Object.values(P).filter(v => v.gp === 1).length, regulars:Object.values(P).filter(v => v.gp >= 10).length,
-    iron:top(v=>v.gp), firstGoal, lastGoal, scored:Object.values(P).filter(v => v.g > 0).length,
+    iron:top(v=>v.gp), haul, hats, braces, assistPct: goals ? Math.round(assisted/goals*100) : 0, assisted,
+    scoreRun:topRun(gseq, x => x), winRun:topRun(seq, x => x==='W'), drought:topRun(seq, x => x!=='W'), bestRate:rates[0], social:social && { who:social[0], n:social[1] }, firstGoal, lastGoal, scored:Object.values(P).filter(v => v.g > 0).length,
     duo:d && { from:name[d[0].split('|')[0]], to:name[d[0].split('|')[1]], n:d[1] }, pair:pr && { a:name[pr[0].split('|')[0]], b:name[pr[0].split('|')[1]], n:pr[1] } };
 }
 
@@ -127,6 +139,11 @@ function build(S, photos) {
     ['t-teal', blob('#5b3df5',260,'top:-80px;left:-80px') + blob('#c8ff4a',180,'bottom:20px;right:-60px') + '<div class="k a1">The squad\'s go-to connection</div>' + (S.duo ? '<div class="h a2">'+S.duo.from+'<br>→ '+S.duo.to+'</div><div class="p a3">'+S.duo.n+' goals from that exact pass — more than any other pair in the group.</div>' : '') + (S.pair ? '<div class="small a4">The randomizer\'s favourite pairing: '+S.pair.a+' &amp; '+S.pair.b+', on the same team '+S.pair.n+' times.</div>' : '')],
     ['t-pink', blob('#5b3df5',240,'bottom:-80px;right:-80px') + '<div class="k a1">Peak season</div><div class="h a2">'+MON[peak]+' was our month.</div><div class="p a3">'+maxM+' game days. '+(S.dow ? 'And '+S.dow[0]+' was the day, '+S.dow[1]+' times.' : '')+'</div><div class="months a4">' + S.month.map((v,i) => '<div><i style="height:'+(v/maxM*100)+'%;animation-delay:'+(.6+i*.05)+'s"></i>'+MON[i][0]+'</div>').join('') + '</div>'],
     ['t-violet', blob('#ff7ad9',260,'top:-80px;right:-80px') + blob('#0fbf9f',180,'bottom:60px;left:-70px') + '<div class="k a1">The small print</div><div class="list" style="gap:18px"><div class="a2"><div class="h">'+S.ogs+' own goal'+(S.ogs===1?'':'s')+'</div><div class="small" style="margin-top:4px">We don\'t need to say who.</div></div><div class="a3"><div class="h">'+S.cameos+' cameos</div><div class="small" style="margin-top:4px">Played once, never seen again.</div></div><div class="a4"><div class="h">'+S.regulars+' regulars</div><div class="small" style="margin-top:4px">Ten or more game days. The core.</div></div></div>'],
+    ['t-coral', blob('#ffb547',260,'top:-80px;right:-70px') + blob('#5b3df5',200,'bottom:-40px;left:-80px') + '<div class="k a1">Hot streaks</div><div class="list" style="gap:20px">' + (S.haul ? '<div class="a2"><div class="h">'+S.haul.who+' scored '+S.haul.n+'</div><div class="small" style="margin-top:4px">in a single game on '+fmtD(S.haul.d)+'. '+S.hats+' hat-tricks and '+S.braces+' braces all year.</div></div>' : '') + (S.scoreRun ? '<div class="a3"><div class="h">'+S.scoreRun.n+' games running</div><div class="small" style="margin-top:4px">'+S.scoreRun.who+' scored in every one of them.</div></div>' : '') + (S.winRun ? '<div class="a4"><div class="h">'+S.winRun.n+' wins in a row</div><div class="small" style="margin-top:4px">'+S.winRun.who+'. Whatever team he landed on.</div></div>' : '') + '</div>'],
+    ['t-lime', blob('#0fbf9f',260,'top:-70px;left:-80px') + blob('#ff7ad9',200,'bottom:30px;right:-70px') + '<div class="k a1">Apparently we pass</div><div class="big a2"><span data-count="'+S.assistPct+'">0</span>%</div><div class="h a3">of goals had an assist.</div><div class="p a4">'+S.assisted+' of '+S.goals+'.'+(S.social ? ' And '+S.social.who+' shared a team with '+S.social.n+' different people.' : '')+'</div>'],
+    ['t-violet', blob('#c8ff4a',220,'top:-70px;right:-70px') + blob('#ff4d6d',220,'bottom:-60px;left:-70px') + '<div class="k a1">Perfectly balanced</div>' + (S.bestRate ? '<div class="h a2">Nobody won more than '+S.bestRate[1]+'% of their games.</div><div class="p a3">The randomizer is doing its job.</div>' : '') + (S.drought ? '<div class="small a4" style="font-size:17px">Unless you ask '+S.drought.who+': '+S.drought.n+' games in a row without a win.</div>' : '')],
+    ['t-teal', blob('#5b3df5',260,'bottom:-80px;right:-80px') + blob('#ffb547',180,'top:40px;left:-70px') + '<div class="k a1">Meanwhile, in the group chat</div><div class="big a2" data-count="'+CHAT.total+'" style="font-size:clamp(56px,21vw,120px)">0</div><div class="h a3">messages.</div><div class="p a4">'+CHAT.people+' people typed. '+CHAT.top[0][0]+' ('+CHAT.top[0][1].toLocaleString()+') and '+CHAT.top[1][0]+' ('+CHAT.top[1][1].toLocaleString()+') sent '+Math.round((CHAT.top[0][1]+CHAT.top[1][1])/CHAT.total*100)+'% of them. Busiest day: '+CHAT.busiest+', '+CHAT.busiestN+' messages.</div>'],
+    ['t-pink', blob('#c8ff4a',220,'top:-70px;left:-70px') + blob('#5b3df5',220,'bottom:-70px;right:-70px') + '<div class="k a1">The chat receipts</div><div class="list" style="gap:16px"><div class="a2"><div class="h">'+CHAT.rosterPosts[1]+' roster lists</div><div class="small" style="margin-top:3px">copy-pasted by '+CHAT.rosterPosts[0]+'. A full-time job.</div></div><div class="a2"><div class="h">'+CHAT.onMyWay[1]+' "on my way"s</div><div class="small" style="margin-top:3px">from '+CHAT.onMyWay[0]+'. '+CHAT.onMyWay2[0]+' close behind on '+CHAT.onMyWay2[1]+'.</div></div><div class="a3"><div class="h">'+CHAT.questions[1]+' questions</div><div class="small" style="margin-top:3px">asked by '+CHAT.questions[0]+'. Mostly "game this weekend?"</div></div><div class="a4"><div class="h">'+CHAT.afterMidnight[1]+' texts after midnight</div><div class="small" style="margin-top:3px">'+CHAT.afterMidnight[0]+', go to sleep.</div></div></div>'],
     ['t-ink', blob('#c8ff4a',220,'top:-70px;left:-70px') + blob('#ff4d6d',220,'bottom:-70px;right:-70px') + '<div class="k a1" style="color:#c8ff4a">The bookends</div><div class="list" style="gap:22px">' + (S.firstGoal ? '<div class="a2"><div class="small" style="margin:0 0 4px">First goal of the year · '+fmtD(S.firstGoal.d)+'</div><div class="h">'+S.firstGoal.who+'</div></div>' : '') + (S.lastGoal ? '<div class="a3"><div class="small" style="margin:0 0 4px">Most recent goal · '+fmtD(S.lastGoal.d)+'</div><div class="h">'+S.lastGoal.who+'</div></div>' : '') + '<div class="a4"><div class="h" style="color:#c8ff4a">'+S.scored+' scorers</div><div class="small" style="margin-top:4px">different people found the net this year.</div></div></div>'],
     ['t-ink', collage(12) + '<div class="k a1">That\'s '+YEAR+'</div><div class="h a2" style="font-size:clamp(46px,14vw,78px)">Same field.<br>Same time.<br><span style="color:#c8ff4a">See you in '+(+YEAR+1)+'.</span></div>'],
   ];
