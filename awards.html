@@ -55,21 +55,11 @@ h2 { font-size:clamp(34px,6vw,84px); font-weight:900; letter-spacing:-.02em; lin
 <canvas id="confetti"></canvas>
 <div class="count" id="count"></div>
 <div id="deck"></div>
-<div id="gate" style="position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;cursor:default">
-  <form id="gateForm" style="text-align:center;width:min(360px,86vw)">
-    <div class="kicker">2026 Year-End Awards</div>
-    <h2 style="font-size:40px;margin:.3em 0 .6em">Locked</h2>
-    <input id="gatePw" type="password" placeholder="Password" autocomplete="off" style="width:100%;font:inherit;font-size:18px;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:#fff;text-align:center" />
-    <div id="gateErr" style="visibility:hidden;color:var(--coral);font-size:14px;margin:10px 0">Wrong password</div>
-    <button class="spin-btn" style="font-size:17px">Unlock</button>
-  </form>
-</div>
 <div class="hint" id="hint">Tap or press space to continue</div>
 
 <script>
 
 function start(AWARDS, PHOTOS) {
-document.getElementById('gate').remove();
 const hue = n => { let h=0; for (const c of n.toLowerCase()) h=(c.charCodeAt(0)+((h<<5)-h))|0; return ((h%360)+360)%360; };
 const avaStyle = n => PHOTOS[n] ? `background-image:url('${PHOTOS[n]}')` : `background:linear-gradient(135deg,hsl(${hue(n)},60%,48%),hsl(${(hue(n)+45)%360},62%,34%))`;
 const initials = n => PHOTOS[n] ? '' : n.slice(0,2).toUpperCase();
@@ -171,20 +161,7 @@ function tick() {
 show(0);
 }
 
-async function unlock(pw) {
-  const enc = await (await fetch('awards.enc.json', { cache: 'no-store' })).json();
-  const b = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
-  const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-  const key = await crypto.subtle.deriveKey({ name:'PBKDF2', salt:b(enc.salt), iterations:200000, hash:'SHA-256' }, km, { name:'AES-GCM', length:256 }, false, ['decrypt']);
-  const pt = await crypto.subtle.decrypt({ name:'AES-GCM', iv:b(enc.iv) }, key, b(enc.ct));
-  return JSON.parse(new TextDecoder().decode(pt));
-}
-async function tryUnlock(pw, silent) {
-  try { const d = await unlock(pw); sessionStorage.setItem('awards_pw', pw); start(d.awards, d.photos); }
-  catch (e) { if (!silent) { document.getElementById('gateErr').style.visibility = 'visible'; document.getElementById('gatePw').select(); } }
-}
-document.getElementById('gateForm').addEventListener('submit', e => { e.preventDefault(); tryUnlock(document.getElementById('gatePw').value); });
-const saved = sessionStorage.getItem('awards_pw'); if (saved) tryUnlock(saved, true);
+fetch('awards.json', { cache: 'no-store' }).then(r => r.json()).then(d => start(d.awards, d.photos));
 </script>
 </body>
 </html>

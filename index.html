@@ -530,17 +530,7 @@ details[open] summary::before { content: "▼ "; }
 
 <!-- AWARDS -->
 <div id="tab-awards" class="tab">
-  <div class="card" id="awardsGate" style="text-align:center;padding:28px 18px">
-    <div class="lbl" style="margin-bottom:6px"><svg class="icon"><use href="#i-trophy"/></svg>2026 Year-End Awards</div>
-    <div style="font-size:22px;font-weight:800;margin-bottom:4px">Locked until the ceremony</div>
-    <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Enter the password to open the awards show.</div>
-    <form onsubmit="event.preventDefault();unlockAwards()" style="display:flex;gap:8px;max-width:340px;margin:0 auto">
-      <input type="password" id="awardsPw" placeholder="Password" autocomplete="off" />
-      <button class="btn btn-primary" style="flex-shrink:0"><svg class="icon"><use href="#i-lock"/></svg>Unlock</button>
-    </form>
-    <div id="awardsErr" style="display:none;color:var(--red);font-size:13px;margin-top:10px">Wrong password — try again.</div>
-  </div>
-  <div id="awardsShow" style="display:none">
+  <div id="awardsShow">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
       <div class="lbl" style="margin:0"><svg class="icon"><use href="#i-trophy"/></svg>2026 Year-End Awards</div>
       <a class="btn btn-ghost btn-sm" href="awards.html" target="_blank" rel="noopener">Open full screen</a>
@@ -654,7 +644,7 @@ function switchTab(name, opts) {
   document.querySelectorAll('.nav button')[{avail:0,teams:1,squad:2,stats:3,photos:4,awards:5}[name]].classList.add('active');
   if (name === 'stats') renderStats();
   if (name === 'photos') renderPhotos();
-  if (name === 'awards' && sessionStorage.getItem('awards_pw')) showAwards();
+  if (name === 'awards') showAwards();
   if (name === 'squad') renderSquad();
   if (!opts?.fromHash) {
     const hash = '#' + TAB_HASHES[name];
@@ -2160,29 +2150,10 @@ async function renderFixtures() {
   }).join('');
 }
 
-// ── AWARDS (password-gated; the awards data itself is encrypted in awards.enc.json) ──
-async function awardsPwOk(pw) {
-  try {
-    const enc = await (await fetch('awards.enc.json', { cache:'no-store' })).json();
-    const b = x => Uint8Array.from(atob(x), c => c.charCodeAt(0));
-    const km = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-    const key = await crypto.subtle.deriveKey({ name:'PBKDF2', salt:b(enc.salt), iterations:200000, hash:'SHA-256' }, km, { name:'AES-GCM', length:256 }, false, ['decrypt']);
-    await crypto.subtle.decrypt({ name:'AES-GCM', iv:b(enc.iv) }, key, b(enc.ct));
-    return true;
-  } catch { return false; }
-}
+// ── AWARDS ──
 function openWrapped() { $('wrappedFrame').src = 'wrapped.html'; $('wrappedOverlay').style.display = 'block'; }
 function closeWrapped() { $('wrappedOverlay').style.display = 'none'; $('wrappedFrame').src = 'about:blank'; }
-function showAwards() {
-  $('awardsGate').style.display = 'none';
-  $('awardsShow').style.display = '';
-  if (!$('awardsFrame').src) $('awardsFrame').src = 'awards.html';
-}
-async function unlockAwards() {
-  const pw = $('awardsPw').value;
-  if (await awardsPwOk(pw)) { sessionStorage.setItem('awards_pw', pw); $('awardsErr').style.display = 'none'; showAwards(); }
-  else { $('awardsErr').style.display = ''; $('awardsPw').select(); }
-}
+function showAwards() { if (!$('awardsFrame').getAttribute('src')) $('awardsFrame').src = 'awards.html'; }
 
 // ── PHOTOS ───────────────────────────────────────────────────
 let photosCache = [];
