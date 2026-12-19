@@ -251,6 +251,15 @@ details[open] summary::before { content: "▼ "; }
 .photo-thumb { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; cursor: zoom-in; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.05); transition: transform .18s, box-shadow .18s; }
 .photo-thumb:hover { transform: scale(1.025); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
 
+/* Awards list */
+.aw-card { display:flex; align-items:center; gap:14px; padding:14px; }
+.aw-ava { width:74px; height:74px; border-radius:50%; flex-shrink:0; background-size:cover; background-position:center; display:flex; align-items:center; justify-content:center; font-size:24px; font-weight:800; color:#fff; box-shadow:0 0 0 2px var(--green), 0 6px 18px rgba(0,0,0,.4); }
+.aw-body { min-width:0; flex:1; }
+.aw-title { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--green); }
+.aw-name { font-size:24px; font-weight:800; line-height:1.15; letter-spacing:-.01em; cursor:pointer; }
+.aw-stat { font-size:13px; color:var(--text); opacity:.85; margin-top:2px; }
+.aw-also { font-size:12px; color:var(--muted); margin-top:4px; }
+
 /* Balance meter */
 .balance-wrap { margin-top: 12px; padding: 13px; background: rgba(0,0,0,.22); border: 1px solid var(--border); border-radius: 16px; }
 .balance-top { display: flex; align-items: baseline; gap: 8px; margin-bottom: 9px; font-size: 13px; }
@@ -530,13 +539,8 @@ details[open] summary::before { content: "▼ "; }
 
 <!-- AWARDS -->
 <div id="tab-awards" class="tab">
-  <div id="awardsShow">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-      <div class="lbl" style="margin:0"><svg class="icon"><use href="#i-trophy"/></svg>2026 Year-End Awards</div>
-      <a class="btn btn-ghost btn-sm" href="awards.html" target="_blank" rel="noopener">Open full screen</a>
-    </div>
-    <iframe id="awardsFrame" title="2026 Year-End Awards" style="width:100%;height:min(72vh,640px);border:1px solid var(--border);border-radius:20px;background:#0a0a16" allow="fullscreen"></iframe>
-  </div>
+  <div class="lbl" style="margin:4px 2px 12px"><svg class="icon"><use href="#i-trophy"/></svg>2026 Year-End Awards</div>
+  <div id="awardsList"></div>
 </div>
 
 <!-- WRAPPED OVERLAY -->
@@ -2153,7 +2157,28 @@ async function renderFixtures() {
 // ── AWARDS ──
 function openWrapped() { $('wrappedFrame').src = 'wrapped.html'; $('wrappedOverlay').style.display = 'block'; }
 function closeWrapped() { $('wrappedOverlay').style.display = 'none'; $('wrappedFrame').src = 'about:blank'; }
-function showAwards() { if (!$('awardsFrame').getAttribute('src')) $('awardsFrame').src = 'awards.html'; }
+let _awardsLoaded = false;
+async function showAwards() {
+  if (_awardsLoaded) return;
+  const el = $('awardsList');
+  el.innerHTML = skelRows(4, 150);
+  try {
+    const d = await (await fetch('awards.json', { cache:'no-store' })).json();
+    el.innerHTML = d.awards.map(a => {
+      const ph = d.photos[a.winner];
+      const ava = ph
+        ? '<div class="aw-ava" style="background-image:url(\'' + ph + '\')"></div>'
+        : '<div class="aw-ava" style="' + avaStyle(a.winner) + '">' + initials(a.winner) + '</div>';
+      const also = a.runners ? '<div class="aw-also">' + (/^Also/.test(a.runners) ? '' : 'Runners-up: ') + a.runners + '</div>' : '';
+      return '<div class="card aw-card">' + ava + '<div class="aw-body">'
+        + '<div class="aw-title">' + a.title + '</div>'
+        + '<div class="aw-name" onclick="openProfile(\'' + encodeURIComponent(a.winner) + '\')">' + a.winner + '</div>'
+        + (a.stat ? '<div class="aw-stat">' + a.stat + '</div>' : '<div class="aw-stat">' + (a.blurb || '') + '</div>')
+        + also + '</div></div>';
+    }).join('');
+    _awardsLoaded = true;
+  } catch (e) { el.innerHTML = emptyState('trophy', 'Awards could not load', 'Check your connection and try again'); }
+}
 
 // ── PHOTOS ───────────────────────────────────────────────────
 let photosCache = [];
